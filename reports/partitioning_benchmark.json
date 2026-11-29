@@ -1,0 +1,297 @@
+{
+  "config": {
+    "warmup": 1,
+    "repeats": 5,
+    "drop_buffers": false
+  },
+  "table_counts": {
+    "BOOK_BORROWING": 7,
+    "DEBT": 4,
+    "FLAT_BOOK_BORROWING": 7
+  },
+  "partition_distribution": [
+    {
+      "TableName": "BOOK_BORROWING_PARTITIONED",
+      "PartitionNumber": 1,
+      "LowerBoundaryInclusive": null,
+      "RowCount": 0
+    },
+    {
+      "TableName": "BOOK_BORROWING_PARTITIONED",
+      "PartitionNumber": 2,
+      "LowerBoundaryInclusive": "20230101",
+      "RowCount": 0
+    },
+    {
+      "TableName": "BOOK_BORROWING_PARTITIONED",
+      "PartitionNumber": 3,
+      "LowerBoundaryInclusive": "20240101",
+      "RowCount": 0
+    },
+    {
+      "TableName": "BOOK_BORROWING_PARTITIONED",
+      "PartitionNumber": 4,
+      "LowerBoundaryInclusive": "20250101",
+      "RowCount": 4
+    },
+    {
+      "TableName": "BOOK_BORROWING_PARTITIONED",
+      "PartitionNumber": 5,
+      "LowerBoundaryInclusive": "20260101",
+      "RowCount": 3
+    },
+    {
+      "TableName": "DEBT_PARTITIONED",
+      "PartitionNumber": 1,
+      "LowerBoundaryInclusive": null,
+      "RowCount": 0
+    },
+    {
+      "TableName": "DEBT_PARTITIONED",
+      "PartitionNumber": 2,
+      "LowerBoundaryInclusive": "20230101",
+      "RowCount": 0
+    },
+    {
+      "TableName": "DEBT_PARTITIONED",
+      "PartitionNumber": 3,
+      "LowerBoundaryInclusive": "20240101",
+      "RowCount": 0
+    },
+    {
+      "TableName": "DEBT_PARTITIONED",
+      "PartitionNumber": 4,
+      "LowerBoundaryInclusive": "20250101",
+      "RowCount": 2
+    },
+    {
+      "TableName": "DEBT_PARTITIONED",
+      "PartitionNumber": 5,
+      "LowerBoundaryInclusive": "20260101",
+      "RowCount": 2
+    },
+    {
+      "TableName": "FLAT_BOOK_BORROWING_PARTITIONED",
+      "PartitionNumber": 1,
+      "LowerBoundaryInclusive": null,
+      "RowCount": 0
+    },
+    {
+      "TableName": "FLAT_BOOK_BORROWING_PARTITIONED",
+      "PartitionNumber": 2,
+      "LowerBoundaryInclusive": "Jan  1 2023",
+      "RowCount": 0
+    },
+    {
+      "TableName": "FLAT_BOOK_BORROWING_PARTITIONED",
+      "PartitionNumber": 3,
+      "LowerBoundaryInclusive": "Jan  1 2024",
+      "RowCount": 0
+    },
+    {
+      "TableName": "FLAT_BOOK_BORROWING_PARTITIONED",
+      "PartitionNumber": 4,
+      "LowerBoundaryInclusive": "Jan  1 2025",
+      "RowCount": 4
+    },
+    {
+      "TableName": "FLAT_BOOK_BORROWING_PARTITIONED",
+      "PartitionNumber": 5,
+      "LowerBoundaryInclusive": "Jan  1 2026",
+      "RowCount": 3
+    }
+  ],
+  "queries": {
+    "Q1_borrowing_2026_q4": {
+      "title": "2026 Q4 Borrowings by Branch (Date-Range Partition Elimination)",
+      "results_match": true,
+      "variants": {
+        "non_partitioned": {
+          "cold_ms": 2.279,
+          "warm_median_ms": 0.404,
+          "warm_mean_ms": 0.43,
+          "warm_min_ms": 0.383,
+          "warm_max_ms": 0.557,
+          "scan_count": 3,
+          "logical_reads": 6,
+          "cpu_ms": 0,
+          "sql_elapsed_ms": 0,
+          "scanned_partitions": [],
+          "row_count_returned": 2
+        },
+        "partitioned": {
+          "cold_ms": 2.212,
+          "warm_median_ms": 0.407,
+          "warm_mean_ms": 0.431,
+          "warm_min_ms": 0.384,
+          "warm_max_ms": 0.562,
+          "scan_count": 3,
+          "logical_reads": 6,
+          "cpu_ms": 0,
+          "sql_elapsed_ms": 0,
+          "scanned_partitions": [
+            5
+          ],
+          "row_count_returned": 2
+        }
+      }
+    },
+    "Q2_unpaid_debt_2026": {
+      "title": "2026 Active Unpaid Debts by Branch (Date-Range Partition Elimination)",
+      "results_match": true,
+      "variants": {
+        "non_partitioned": {
+          "cold_ms": 1.633,
+          "warm_median_ms": 0.347,
+          "warm_mean_ms": 0.371,
+          "warm_min_ms": 0.337,
+          "warm_max_ms": 0.453,
+          "scan_count": 1,
+          "logical_reads": 2,
+          "cpu_ms": 0,
+          "sql_elapsed_ms": 0,
+          "scanned_partitions": [],
+          "row_count_returned": 1
+        },
+        "partitioned": {
+          "cold_ms": 31.555,
+          "warm_median_ms": 0.343,
+          "warm_mean_ms": 0.352,
+          "warm_min_ms": 0.328,
+          "warm_max_ms": 0.375,
+          "scan_count": 1,
+          "logical_reads": 2,
+          "cpu_ms": 0,
+          "sql_elapsed_ms": 0,
+          "scanned_partitions": [
+            5
+          ],
+          "row_count_returned": 1
+        }
+      }
+    },
+    "Q3_flat_2026_by_genre": {
+      "title": "2026 Borrowings by Genre: View vs. Physical Flat Table vs. Partitioned Flat Table",
+      "results_match": true,
+      "variants": {
+        "view": {
+          "cold_ms": 18.916,
+          "warm_median_ms": 0.445,
+          "warm_mean_ms": 0.602,
+          "warm_min_ms": 0.414,
+          "warm_max_ms": 1.133,
+          "scan_count": 4,
+          "logical_reads": 22,
+          "cpu_ms": 0,
+          "sql_elapsed_ms": 0,
+          "scanned_partitions": [],
+          "row_count_returned": 3
+        },
+        "non_partitioned": {
+          "cold_ms": 10.251,
+          "warm_median_ms": 0.366,
+          "warm_mean_ms": 0.371,
+          "warm_min_ms": 0.361,
+          "warm_max_ms": 0.39,
+          "scan_count": 1,
+          "logical_reads": 2,
+          "cpu_ms": 0,
+          "sql_elapsed_ms": 0,
+          "scanned_partitions": [],
+          "row_count_returned": 3
+        },
+        "partitioned": {
+          "cold_ms": 6.144,
+          "warm_median_ms": 0.437,
+          "warm_mean_ms": 0.526,
+          "warm_min_ms": 0.361,
+          "warm_max_ms": 0.839,
+          "scan_count": 1,
+          "logical_reads": 2,
+          "cpu_ms": 0,
+          "sql_elapsed_ms": 0,
+          "scanned_partitions": [
+            5
+          ],
+          "row_count_returned": 3
+        }
+      }
+    },
+    "Q4_full_scan_weekday_weekend": {
+      "title": "Full-History Weekday vs. Weekend Borrowings (Control \u2014 All Partitions Scanned)",
+      "results_match": true,
+      "variants": {
+        "non_partitioned": {
+          "cold_ms": 9.764,
+          "warm_median_ms": 0.404,
+          "warm_mean_ms": 0.403,
+          "warm_min_ms": 0.383,
+          "warm_max_ms": 0.438,
+          "scan_count": 1,
+          "logical_reads": 16,
+          "cpu_ms": 0,
+          "sql_elapsed_ms": 0,
+          "scanned_partitions": [],
+          "row_count_returned": 2
+        },
+        "partitioned": {
+          "cold_ms": 2.293,
+          "warm_median_ms": 0.408,
+          "warm_mean_ms": 0.428,
+          "warm_min_ms": 0.391,
+          "warm_max_ms": 0.503,
+          "scan_count": 5,
+          "logical_reads": 18,
+          "cpu_ms": 0,
+          "sql_elapsed_ms": 0,
+          "scanned_partitions": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "row_count_returned": 2
+        }
+      }
+    },
+    "Q5_selective_book_lookup": {
+      "title": "Selective Book Lookup Without Date Filter (Non-Aligned Index Seek vs. Partition Probe)",
+      "results_match": true,
+      "variants": {
+        "non_partitioned": {
+          "cold_ms": 1.753,
+          "warm_median_ms": 0.36,
+          "warm_mean_ms": 0.373,
+          "warm_min_ms": 0.347,
+          "warm_max_ms": 0.433,
+          "scan_count": 2,
+          "logical_reads": 10,
+          "cpu_ms": 0,
+          "sql_elapsed_ms": 0,
+          "scanned_partitions": [],
+          "row_count_returned": 1
+        },
+        "partitioned": {
+          "cold_ms": 27.963,
+          "warm_median_ms": 0.376,
+          "warm_mean_ms": 0.423,
+          "warm_min_ms": 0.362,
+          "warm_max_ms": 0.507,
+          "scan_count": 6,
+          "logical_reads": 6,
+          "cpu_ms": 0,
+          "sql_elapsed_ms": 0,
+          "scanned_partitions": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "row_count_returned": 1
+        }
+      }
+    }
+  }
+}

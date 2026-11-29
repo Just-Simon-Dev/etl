@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+_archive/
+.venv/
+.pytest_cache/
+.etl_*.json
+.etl_*.xml

@@ -1,0 +1,42 @@
+cubes:
+  - name: book
+    sql_table: dbo.BOOK
+    description: Catalogue book dimension (one row per book title).
+
+    dimensions:
+      - name: id_book
+        sql: Id_Book
+        type: number
+        primary_key: true
+
+      - name: book_id
+        sql: BookID
+        type: number
+
+      - name: isbn
+        sql: ISBN
+        type: string
+
+      - name: title
+        sql: Title
+        type: string
+
+      - name: genre
+        sql: Genre
+        type: string
+
+      - name: publishing_year
+        sql: PublishingYear
+        type: string
+
+      - name: author_first_name
+        sql: AuthorFirstName
+        type: string
+
+      - name: author_last_name
+        sql: AuthorLastName
+        type: string
+
+      - name: author_full_name
+        sql: AuthorFullName
+        type: string

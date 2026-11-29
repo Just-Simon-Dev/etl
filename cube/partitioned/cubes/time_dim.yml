@@ -1,0 +1,29 @@
+cubes:
+  - name: time_dim
+    sql_table: dbo.TIME
+    description: Clock time dimension (TimeOfDay > Hour > Minute).
+
+    dimensions:
+      - name: id_time
+        sql: Id_Time
+        type: number
+        primary_key: true
+
+      - name: hour
+        sql: Hour
+        type: number
+
+      - name: minute
+        sql: Minute
+        type: number
+
+      - name: time_of_day
+        sql: TimeOfDay
+        type: string
+
+    hierarchies:
+      - name: time_hierarchy
+        levels:
+          - time_of_day
+          - hour
+          - minute

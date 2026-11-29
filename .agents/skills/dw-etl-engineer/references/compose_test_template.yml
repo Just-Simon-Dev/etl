@@ -1,0 +1,58 @@
+# Test stack template: adapt names, ports and mounts to the plan.
+# Use env vars for secrets; never commit real passwords.
+services:
+  source-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD}"
+    ports: ["14331:1433"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1'"]
+      interval: 5s
+      retries: 20
+    volumes:
+      - ./tests/fixtures/source:/fixtures/source:ro
+
+  dw-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD}"
+    ports: ["14332:1433"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1'"]
+      interval: 5s
+      retries: 20
+
+  etl:
+    build: ./etl            # container with Python + sqlcmd that runs the pipeline
+    depends_on:
+      source-db: {condition: service_healthy}
+      dw-db: {condition: service_healthy}
+    environment:
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD}"
+      SOURCE_HOST: source-db
+      DW_HOST: dw-db
+    volumes:
+      - ./etl:/etl
+      - ./tests/fixtures:/fixtures:ro
+    command: ["sleep", "infinity"]   # tests invoke the pipeline via `docker compose exec etl ...`
+
+  cube:
+    image: cubejs/cube:latest
+    depends_on:
+      dw-db: {condition: service_healthy}
+    ports: ["4001:4000"]
+    environment:
+      CUBEJS_DEV_MODE: "true"
+      CUBEJS_DB_TYPE: mssql
+      CUBEJS_DB_HOST: dw-db
+      CUBEJS_DB_PORT: "1433"
+      CUBEJS_DB_NAME: "${DW_NAME:-LibraryDW}"
+      CUBEJS_DB_USER: sa
+      CUBEJS_DB_PASS: "${MSSQL_SA_PASSWORD}"
+      CUBEJS_DB_MSSQL_ENCRYPT: "false"
+      CUBEJS_API_SECRET: "test-secret"
+    volumes:
+      - ./cube/schema:/cube/conf/model

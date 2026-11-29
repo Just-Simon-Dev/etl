@@ -1,0 +1,73 @@
+# Test stack: simulated source DB (LibSys), DW DB (LibraryDW), ETL container (Python + pyodbc + ODBC 18), and Cube semantic layer.
+# Secrets must be supplied via environment variable MSSQL_SA_PASSWORD (never hardcoded).
+services:
+  source-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD}"
+    ports:
+      - "14331:1433"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 25
+
+  dw-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD}"
+    ports:
+      - "14332:1433"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 25
+
+  etl:
+    build:
+      context: .
+      dockerfile: docker/etl.Dockerfile
+    depends_on:
+      source-db:
+        condition: service_healthy
+      dw-db:
+        condition: service_healthy
+    environment:
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD}"
+      SOURCE_HOST: source-db
+      SOURCE_PORT: "1433"
+      SOURCE_DB: LibSys
+      DW_HOST: dw-db
+      DW_PORT: "1433"
+      DW_DB: LibraryDW
+      CUBE_URL: "http://cube:4000"
+    volumes:
+      - .:/workspace
+    command: ["sleep", "infinity"]
+
+  cube:
+    image: cubejs/cube:latest
+    depends_on:
+      dw-db:
+        condition: service_healthy
+    ports:
+      - "4001:4000"
+    environment:
+      CUBEJS_DEV_MODE: "true"
+      CUBEJS_DB_TYPE: "mssql"
+      CUBEJS_DB_HOST: "dw-db"
+      CUBEJS_DB_PORT: "1433"
+      CUBEJS_DB_NAME: "LibraryDW"
+      CUBEJS_DB_USER: "sa"
+      CUBEJS_DB_PASS: "${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD}"
+      CUBEJS_DB_MSSQL_ENCRYPT: "false"
+      CUBEJS_API_SECRET: "test-secret"
+    volumes:
+      - ./cube/schema:/cube/conf/model:ro
+      - ./cube/cube.js:/cube/conf/cube.js:ro

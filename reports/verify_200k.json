@@ -1,0 +1,112 @@
+{
+  "passed": true,
+  "etl_date": "2026-12-31",
+  "xlsx": "/workspace/data/HQ_Library_T2.xlsx",
+  "checks": [
+    {
+      "name": "book_count",
+      "passed": true,
+      "actual": 2000,
+      "expected": 2000,
+      "detail": ""
+    },
+    {
+      "name": "branch_count",
+      "passed": true,
+      "actual": 20,
+      "expected": 20,
+      "detail": ""
+    },
+    {
+      "name": "distinct_user_count",
+      "passed": true,
+      "actual": 12000,
+      "expected": 12000,
+      "detail": ""
+    },
+    {
+      "name": "borrowing_fact_count",
+      "passed": true,
+      "actual": 200000,
+      "expected": 200000,
+      "detail": ""
+    },
+    {
+      "name": "debt_fact_count",
+      "passed": true,
+      "actual": 10000,
+      "expected": 10000,
+      "detail": ""
+    },
+    {
+      "name": "all_foreign_keys_trusted",
+      "passed": true,
+      "actual": 0,
+      "expected": 0,
+      "detail": ""
+    },
+    {
+      "name": "scd2_single_current_per_card",
+      "passed": true,
+      "actual": 0,
+      "expected": 0,
+      "detail": ""
+    },
+    {
+      "name": "scd2_non_overlapping_intervals",
+      "passed": true,
+      "actual": 0,
+      "expected": 0,
+      "detail": ""
+    },
+    {
+      "name": "special_date_members",
+      "passed": true,
+      "actual": 3,
+      "expected": 3,
+      "detail": ""
+    },
+    {
+      "name": "special_time_member",
+      "passed": true,
+      "actual": 1,
+      "expected": 1,
+      "detail": ""
+    },
+    {
+      "name": "flat_table_row_count",
+      "passed": true,
+      "actual": 200000,
+      "expected": 200000,
+      "detail": ""
+    },
+    {
+      "name": "partitioned_borrowing_parity",
+      "passed": true,
+      "actual": 200000,
+      "expected": 200000,
+      "detail": ""
+    },
+    {
+      "name": "partitioned_debt_parity",
+      "passed": true,
+      "actual": 10000,
+      "expected": 10000,
+      "detail": ""
+    },
+    {
+      "name": "partitioned_flat_parity",
+      "passed": true,
+      "actual": 200000,
+      "expected": 200000,
+      "detail": ""
+    },
+    {
+      "name": "settled_fine_sum_reconciliation",
+      "passed": true,
+      "actual": 32850.0,
+      "expected": 32850.0,
+      "detail": ""
+    }
+  ]
+}

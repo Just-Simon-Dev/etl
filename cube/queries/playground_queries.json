@@ -1,0 +1,181 @@
+{
+  "B1_monthly_borrowing_growth_gte_0_5_pct": {
+    "description": "B1: Which branches reached +0.5% monthly borrowing growth?",
+    "query": {
+      "measures": [
+        "book_borrowing.count",
+        "book_borrowing.prev_month_count",
+        "book_borrowing.mom_growth_pct"
+      ],
+      "dimensions": ["library_branch.branch_name"],
+      "timeDimensions": [
+        {
+          "dimension": "date_dim.full_date",
+          "granularity": "month",
+          "dateRange": ["2026-09-01", "2026-11-30"]
+        }
+      ],
+      "filters": [
+        {
+          "member": "book_borrowing.mom_growth_pct",
+          "operator": "gte",
+          "values": ["0.5"]
+        }
+      ],
+      "order": {
+        "date_dim.full_date": "asc",
+        "book_borrowing.mom_growth_pct": "desc"
+      }
+    }
+  },
+  "B2_top_genres_and_authors_quarter": {
+    "description": "B2: Most frequently borrowed genres and authors this quarter (2026 Q4)",
+    "query": {
+      "measures": ["book_borrowing.count"],
+      "dimensions": ["book.genre", "book.author_full_name"],
+      "timeDimensions": [
+        {
+          "dimension": "date_dim.full_date",
+          "dateRange": ["2026-10-01", "2026-12-31"]
+        }
+      ],
+      "order": {
+        "book_borrowing.count": "desc"
+      }
+    }
+  },
+  "B3_weekends_vs_weekdays": {
+    "description": "B3: Compare borrowed books on weekends vs. weekdays",
+    "query": {
+      "measures": ["book_borrowing.count"],
+      "dimensions": ["date_dim.working_day"],
+      "order": {
+        "book_borrowing.count": "desc"
+      }
+    }
+  },
+  "B4_newly_registered_vs_long_term": {
+    "description": "B4: Books borrowed by newly registered vs. long-term active users",
+    "query": {
+      "measures": ["flat_book_borrowing.count"],
+      "dimensions": ["flat_book_borrowing.user_tenure_group"],
+      "order": {
+        "flat_book_borrowing.count": "desc"
+      }
+    }
+  },
+  "B5_avg_books_per_active_user": {
+    "description": "B5: Average number of books borrowed per active user in the analyzed period (2026)",
+    "query": {
+      "measures": [
+        "book_borrowing.count",
+        "book_borrowing.distinct_borrowing_users",
+        "book_borrowing.avg_books_borrowed_per_user"
+      ],
+      "timeDimensions": [
+        {
+          "dimension": "date_dim.full_date",
+          "dateRange": ["2026-01-01", "2026-12-31"]
+        }
+      ]
+    }
+  },
+  "D1_total_outstanding_debt_year_end": {
+    "description": "D1: Total overall debt amount of all users at the end of the current year (2026-12-31)",
+    "query": {
+      "measures": ["debt.total_outstanding_debt"],
+      "filters": [
+        {
+          "member": "debt_status.debt_status",
+          "operator": "equals",
+          "values": ["Unpaid"]
+        },
+        {
+          "member": "date_dim.full_date",
+          "operator": "beforeDate",
+          "values": ["2026-12-31"]
+        }
+      ]
+    }
+  },
+  "D2_branches_per_active_debtor": {
+    "description": "D2a: In how many different library branches does each debtor have unpaid fines?",
+    "query": {
+      "measures": ["debt.branch_count"],
+      "dimensions": ["library_user.user_card_number"],
+      "filters": [
+        {
+          "member": "debt_status.debt_status",
+          "operator": "equals",
+          "values": ["Unpaid"]
+        }
+      ],
+      "order": {
+        "debt.branch_count": "desc"
+      }
+    }
+  },
+  "D2_avg_branches_across_active_debtors": {
+    "description": "D2b: Average number of branches across all active debtors",
+    "query": {
+      "measures": [
+        "debt.distinct_debtors",
+        "debt.avg_branches_across_debtors"
+      ],
+      "filters": [
+        {
+          "member": "debt_status.debt_status",
+          "operator": "equals",
+          "values": ["Unpaid"]
+        }
+      ]
+    }
+  },
+  "D3_avg_debt_settlement_days": {
+    "description": "D3: Average time to return the book, pay the fine, and restore normal user status",
+    "query": {
+      "measures": [
+        "debt.avg_return_days",
+        "debt.avg_settlement_from_start_days",
+        "debt.avg_restore_status_days",
+        "debt.avg_debt_settlement_days"
+      ]
+    }
+  },
+  "D4_top_branch_new_debtors_last_quarter": {
+    "description": "D4: Which branch generated the highest number of new debtors in the last quarter (2026 Q4)?",
+    "query": {
+      "measures": ["debt.distinct_debtors"],
+      "dimensions": ["library_branch.branch_name"],
+      "timeDimensions": [
+        {
+          "dimension": "date_dim.full_date",
+          "dateRange": ["2026-10-01", "2026-12-31"]
+        }
+      ],
+      "order": {
+        "debt.distinct_debtors": "desc"
+      }
+    }
+  },
+  "D5_active_debtors_2025_vs_2026_yoy": {
+    "description": "D5: Compare debtors between 2025 and 2026 for the 10% reduction goal",
+    "query": {
+      "measures": [
+        "debt.distinct_debtors",
+        "debt.prev_year_debtors",
+        "debt.yoy_debtor_reduction_pct"
+      ],
+      "timeDimensions": [
+        {
+          "dimension": "date_dim.full_date",
+          "granularity": "year",
+          "dateRange": ["2025-01-01", "2026-12-31"]
+        }
+      ],
+      "order": {
+        "date_dim.full_date": "asc"
+      }
+    }
+  }
+}

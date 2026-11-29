@@ -1,0 +1,108 @@
+cubes:
+  - name: flat_book_borrowing
+    sql_table: dbo.FLAT_BOOK_BORROWING_PARTITIONED
+    description: Denormalized flat semantic table (one row per borrowed book).
+
+    measures:
+      - name: count
+        type: count
+        title: Number of borrowed books
+
+      - name: distinct_borrowing_users
+        sql: UserCardNumber
+        type: count_distinct
+
+      - name: avg_books_borrowed_per_user
+        sql: "CAST({count} AS FLOAT) / NULLIF({distinct_borrowing_users}, 0)"
+        type: number
+
+      - name: total_outstanding_debt
+        sql: OutstandingFineEUR
+        type: sum
+        format: currency
+
+      - name: avg_debt_settlement_days
+        sql: ResolutionDays
+        type: avg
+
+    dimensions:
+      - name: borrow_id
+        sql: BorrowID
+        type: number
+        primary_key: true
+
+      - name: book_id
+        sql: BookID
+        type: number
+
+      - name: user_card_number
+        sql: UserCardNumber
+        type: string
+
+      - name: genre
+        sql: Genre
+        type: string
+
+      - name: author_full_name
+        sql: AuthorFullName
+        type: string
+
+      - name: branch_name
+        sql: BranchName
+        type: string
+
+      - name: district
+        sql: District
+        type: string
+
+      - name: size_category
+        sql: SizeCategory
+        type: string
+
+      - name: opening_hours_category
+        sql: OpeningHoursCategory
+        type: string
+
+      - name: borrow_date
+        sql: CAST(BorrowDate AS DATETIME)
+        type: time
+
+      - name: borrow_year
+        sql: BorrowYear
+        type: number
+
+      - name: borrow_quarter
+        sql: BorrowQuarter
+        type: number
+
+      - name: borrow_month_no
+        sql: BorrowMonthNo
+        type: number
+
+      - name: borrow_month
+        sql: BorrowMonth
+        type: string
+
+      - name: borrow_day_of_week
+        sql: BorrowDayOfWeek
+        type: string
+
+      - name: borrow_working_day
+        sql: BorrowWorkingDay
+        type: string
+
+      - name: debt_status
+        sql: DebtStatus
+        type: string
+
+      - name: borrowing_age_group
+        sql: BorrowingAgeGroup
+        type: string
+
+      - name: user_tenure_group
+        sql: UserTenureGroup
+        type: string
+
+      - name: is_weekend
+        sql: IsWeekend
+        type: number

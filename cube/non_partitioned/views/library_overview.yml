@@ -1,0 +1,48 @@
+views:
+  - name: library_overview
+    description: Unified semantic view combining Book Borrowing and Debt metrics.
+
+    cubes:
+      - join_path: book_borrowing
+        includes:
+          - count
+          - avg_loan_duration_days
+          - avg_overdue_days
+
+      - join_path: book_borrowing.library_user
+        prefix: true
+        includes:
+          - distinct_users
+          - user_card_number
+
+      - join_path: book_borrowing.library_branch
+        prefix: true
+        includes:
+          - branch_name
+          - district
+          - size_category
+          - opening_hours_category
+
+      - join_path: book_borrowing.book
+        prefix: true
+        includes:
+          - genre
+          - author_full_name
+          - title
+
+      - join_path: book_borrowing.date_dim
+        prefix: true
+        includes:
+          - full_date
+          - year
+          - quarter
+          - month
+          - day_of_week
+          - working_day
+
+      - join_path: book_borrowing.debt
+        prefix: true
+        includes:
+          - branch_count
+          - total_outstanding_debt
+          - avg_debt_settlement_days

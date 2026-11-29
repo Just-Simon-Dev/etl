@@ -1,0 +1,52 @@
+cubes:
+  - name: library_user
+    sql_table: dbo.LIBRARY_USER
+    description: Registered cardholder dimension (SCD Type 2).
+
+    measures:
+      - name: distinct_users
+        sql: UserCardNumber
+        type: count_distinct
+        description: Distinct registered cardholders.
+
+    dimensions:
+      - name: id_user
+        sql: Id_User
+        type: number
+        primary_key: true
+
+      - name: user_card_number
+        sql: UserCardNumber
+        type: string
+
+      - name: registration_date
+        sql: CAST(RegistrationDate AS DATETIME)
+        type: time
+
+      - name: year_of_birth
+        sql: YearOfBirth
+        type: number
+
+      - name: gender
+        sql: Gender
+        type: string
+
+      - name: education_level
+        sql: EducationLevel
+        type: string
+
+      - name: employment_status
+        sql: EmploymentStatus
+        type: string
+
+      - name: valid_from
+        sql: ValidFrom
+        type: time
+
+      - name: valid_to
+        sql: ValidTo
+        type: time
+
+      - name: is_current
+        sql: IsCurrent
+        type: boolean

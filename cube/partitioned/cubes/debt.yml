@@ -1,0 +1,160 @@
+cubes:
+  - name: debt
+    sql_table: dbo.DEBT_PARTITIONED
+    description: Accumulating snapshot fact table for overdue book liabilities.
+
+    joins:
+      - name: book
+        sql: "{CUBE}.Id_Book = {book}.Id_Book"
+        relationship: many_to_one
+
+      - name: library_branch
+        sql: "{CUBE}.Id_Branch = {library_branch}.Id_Branch"
+        relationship: many_to_one
+
+      - name: library_user
+        sql: "{CUBE}.Id_User = {library_user}.Id_User"
+        relationship: many_to_one
+
+      - name: debt_status
+        sql: "{CUBE}.Id_DebtStatus = {debt_status}.Id_DebtStatus"
+        relationship: many_to_one
+
+      - name: date_dim
+        sql: "{CUBE}.Id_DebtStartDate = {date_dim}.Id_Date"
+        relationship: many_to_one
+
+      - name: time_dim
+        sql: "{CUBE}.Id_NotificationTime = {time_dim}.Id_Time"
+        relationship: many_to_one
+
+    measures:
+      - name: count
+        type: count
+        title: Total debt records
+
+      - name: distinct_debtors
+        sql: Id_User
+        type: count_distinct
+        title: Number of debtors
+
+      - name: prev_year_debtors
+        multi_stage: true
+        sql: "{distinct_debtors}"
+        type: number
+        title: Previous year debtors
+        time_shift:
+          - interval: 1 year
+            type: prior
+
+      - name: yoy_debtor_reduction_pct
+        multi_stage: true
+        sql: "CAST(({prev_year_debtors} - {distinct_debtors}) * 100.0 / NULLIF({prev_year_debtors}, 0) AS DECIMAL(10, 2))"
+        type: number
+        title: YoY debtor reduction (%)
+
+      - name: branch_count
+        sql: Id_Branch
+        type: count_distinct
+        title: Number of branches
+
+      - name: avg_branches_across_debtors
+        multi_stage: true
+        sql: "CAST({branch_count} AS FLOAT)"
+        type: avg
+        add_group_by:
+          - id_user
+        title: Average number of branches across active debtors
+
+      - name: total_outstanding_debt
+        sql: OutstandingFineEUR
+        type: sum
+        format: currency
+        title: Total outstanding debt (EUR)
+
+      - name: total_fine_amount_eur
+        sql: FineAmountEUR
+        type: sum
+        format: currency
+        title: Total fine amount (EUR)
+
+      - name: avg_debt_settlement_days
+        sql: ResolutionDays
+        type: avg
+        title: Average debt settlement days
+
+      - name: avg_return_days
+        sql: "DATEDIFF(DAY, CONVERT(DATE, CAST(Id_DebtStartDate AS CHAR(8)), 112), CONVERT(DATE, CAST(Id_ReturnDate AS CHAR(8)), 112))"
+        type: avg
+        title: Average days to return book
+        filters:
+          - sql: "{CUBE}.Id_ReturnDate > 0"
+
+      - name: avg_settlement_from_start_days
+        sql: "DATEDIFF(DAY, CONVERT(DATE, CAST(Id_DebtStartDate AS CHAR(8)), 112), CONVERT(DATE, CAST(Id_SettlementDate AS CHAR(8)), 112))"
+        type: avg
+        title: Average days to pay fine
+        filters:
+          - sql: "{CUBE}.Id_SettlementDate > 0"
+
+      - name: avg_restore_status_days
+        sql: >
+          DATEDIFF(
+            DAY,
+            CONVERT(DATE, CAST(Id_DebtStartDate AS CHAR(8)), 112),
+            CASE
+              WHEN Id_ReturnDate >= Id_SettlementDate THEN CONVERT(DATE, CAST(Id_ReturnDate AS CHAR(8)), 112)
+              ELSE CONVERT(DATE, CAST(Id_SettlementDate AS CHAR(8)), 112)
+            END
+          )
+        type: avg
+        title: Average days to restore normal user status
+        filters:
+          - sql: "{CUBE}.Id_ReturnDate > 0 AND {CUBE}.Id_SettlementDate > 0"
+
+      - name: avg_overdue_days
+        sql: OverdueDays
+        type: avg
+        title: Average overdue days
+
+    dimensions:
+      - name: borrow_id
+        sql: BorrowID
+        type: number
+        primary_key: true
+
+      - name: id_user
+        sql: Id_User
+        type: number
+
+      - name: id_branch
+        sql: Id_Branch
+        type: number
+
+      - name: id_book
+        sql: Id_Book
+        type: number
+
+      - name: id_debt_status
+        sql: Id_DebtStatus
+        type: number
+
+      - name: overdue_days
+        sql: OverdueDays
+        type: number
+
+      - name: settled_fine_eur
+        sql: SettledFineEUR
+        type: number
+
+      - name: fine_amount_eur
+        sql: FineAmountEUR
+        type: number
+
+      - name: outstanding_fine_eur
+        sql: OutstandingFineEUR
+        type: number
+
+      - name: resolution_days
+        sql: ResolutionDays
+        type: number

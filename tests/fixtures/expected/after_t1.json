@@ -1,0 +1,44 @@
+{
+  "etl_date": "2025-12-31",
+  "scd_date": "2025-12-31",
+  "counts": {
+    "BOOK": 3,
+    "LIBRARY_BRANCH": 2,
+    "LIBRARY_USER": 4,
+    "DEBT_STATUS": 3,
+    "TIME": 1441,
+    "BOOK_BORROWING": 4,
+    "DEBT": 2,
+    "FLAT_BOOK_BORROWING": 4
+  },
+  "books": [
+    {"BookID": 1, "ISBN": "978-83-000001", "Title": "Baltic Tales", "Genre": "History", "PublishingYear": "2020", "AuthorFirstName": "Jan", "AuthorLastName": "Kowalski", "AuthorFullName": "Jan Kowalski"},
+    {"BookID": 2, "ISBN": "978-83-000002", "Title": "Warehouse Patterns", "Genre": "Science", "PublishingYear": "2023", "AuthorFirstName": "Anna", "AuthorLastName": "Nowak", "AuthorFullName": "Anna Nowak"},
+    {"BookID": 3, "ISBN": "978-83-000003", "Title": "Gdansk Mystery", "Genre": "Crime", "PublishingYear": "2024", "AuthorFirstName": "Piotr", "AuthorLastName": "Wisniewski", "AuthorFullName": "Piotr Wisniewski"}
+  ],
+  "branches": [
+    {"BranchName": "Branch 1", "District": "Wrzeszcz", "Address": "Street 1", "PostalCode": "80-001", "SizeCategory": "Medium", "OpeningHoursCategory": "Workingday (8-20)"},
+    {"BranchName": "Branch 2", "District": "Oliwa", "Address": "Street 2", "PostalCode": "80-002", "SizeCategory": "Small", "OpeningHoursCategory": "Weekend (9-14)"}
+  ],
+  "users": [
+    {"UserCardNumber": "CARD0000001", "RegistrationDate": "2023-01-10", "YearOfBirth": 1990, "Gender": "F", "EducationLevel": "Higher", "EmploymentStatus": "Employed", "ValidFrom": "2023-01-10", "ValidTo": "9999-12-31", "IsCurrent": true},
+    {"UserCardNumber": "CARD0000002", "RegistrationDate": "2023-05-15", "YearOfBirth": 2003, "Gender": "M", "EducationLevel": "Secondary", "EmploymentStatus": "Student", "ValidFrom": "2023-05-15", "ValidTo": "9999-12-31", "IsCurrent": true},
+    {"UserCardNumber": "CARD0000003", "RegistrationDate": "2024-02-01", "YearOfBirth": 1975, "Gender": "F", "EducationLevel": "Higher", "EmploymentStatus": "Employed", "ValidFrom": "2024-02-01", "ValidTo": "9999-12-31", "IsCurrent": true},
+    {"UserCardNumber": "CARD0000004", "RegistrationDate": "2025-09-01", "YearOfBirth": 2010, "Gender": "M", "EducationLevel": "Primary", "EmploymentStatus": "Student", "ValidFrom": "2025-09-01", "ValidTo": "9999-12-31", "IsCurrent": true}
+  ],
+  "borrowings": [
+    {"BorrowID": 101, "BookID": 1, "BranchName": "Branch 1", "UserCardNumber": "CARD0000001", "UserValidFrom": "2023-01-10", "Id_BorrowDate": 20251004, "Id_DueDate": 20251103, "Id_ReturnDate": 20251020, "LoanDurationDays": 16.0, "OverdueDays": 0.0},
+    {"BorrowID": 102, "BookID": 2, "BranchName": "Branch 1", "UserCardNumber": "CARD0000002", "UserValidFrom": "2023-05-15", "Id_BorrowDate": 20251015, "Id_DueDate": 20251114, "Id_ReturnDate": 20251124, "LoanDurationDays": 40.0, "OverdueDays": 10.0},
+    {"BorrowID": 103, "BookID": 1, "BranchName": "Branch 2", "UserCardNumber": "CARD0000003", "UserValidFrom": "2024-02-01", "Id_BorrowDate": 20251101, "Id_DueDate": 20251201, "Id_ReturnDate": -1, "LoanDurationDays": null, "OverdueDays": null},
+    {"BorrowID": 104, "BookID": 3, "BranchName": "Branch 2", "UserCardNumber": "CARD0000004", "UserValidFrom": "2025-09-01", "Id_BorrowDate": 20251110, "Id_DueDate": 20251210, "Id_ReturnDate": 20251210, "LoanDurationDays": 30.0, "OverdueDays": 0.0}
+  ],
+  "debts": [
+    {"BorrowID": 102, "BookID": 2, "BranchName": "Branch 1", "UserCardNumber": "CARD0000002", "UserValidFrom": "2023-05-15", "Id_DueDate": 20251114, "Id_DebtStartDate": 20251115, "Id_ReturnDate": 20251124, "Id_NotificationDate": 20251115, "Id_SettlementDate": 20251125, "Id_NotificationTime": 930, "Id_SettlementTime": 1415, "DebtStatus": "Settled", "OverdueDays": 10.0, "SettledFineEUR": 3.0, "FineAmountEUR": 3.0, "OutstandingFineEUR": 0.0, "ResolutionDays": 10.0},
+    {"BorrowID": 103, "BookID": 1, "BranchName": "Branch 2", "UserCardNumber": "CARD0000003", "UserValidFrom": "2024-02-01", "Id_DueDate": 20251201, "Id_DebtStartDate": 20251202, "Id_ReturnDate": -1, "Id_NotificationDate": 20251202, "Id_SettlementDate": -2, "Id_NotificationTime": 805, "Id_SettlementTime": -1, "DebtStatus": "Unpaid", "OverdueDays": 30.0, "SettledFineEUR": null, "FineAmountEUR": 9.0, "OutstandingFineEUR": 9.0, "ResolutionDays": null}
+  ],
+  "totals": {
+    "total_outstanding_fine_eur": 9.0,
+    "total_fine_amount_eur": 12.0,
+    "flat_weekend_count": 2
+  }
+}

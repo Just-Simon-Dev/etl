@@ -1,0 +1,40 @@
+cubes:
+  - name: library_branch
+    sql_table: dbo.LIBRARY_BRANCH
+    description: Physical library branch dimension with District > Branch hierarchy.
+
+    dimensions:
+      - name: id_branch
+        sql: Id_Branch
+        type: number
+        primary_key: true
+
+      - name: branch_name
+        sql: BranchName
+        type: string
+
+      - name: district
+        sql: District
+        type: string
+
+      - name: address
+        sql: Address
+        type: string
+
+      - name: postal_code
+        sql: PostalCode
+        type: string
+
+      - name: size_category
+        sql: SizeCategory
+        type: string
+
+      - name: opening_hours_category
+        sql: OpeningHoursCategory
+        type: string
+
+    hierarchies:
+      - name: branch_hierarchy
+        levels:
+          - district
+          - branch_name

@@ -1,0 +1,14 @@
+cubes:
+  - name: debt_status
+    sql_table: dbo.DEBT_STATUS
+    description: Debt lifecycle status dimension (Unpaid, Settled, Waived).
+
+    dimensions:
+      - name: id_debt_status
+        sql: Id_DebtStatus
+        type: number
+        primary_key: true
+
+      - name: debt_status
+        sql: DebtStatus
+        type: string

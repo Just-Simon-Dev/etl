@@ -1,0 +1,104 @@
+cubes:
+  - name: book_borrowing
+    sql_table: dbo.BOOK_BORROWING
+    description: Atomic transaction fact table for physical book checkouts.
+
+    joins:
+      - name: book
+        sql: "{CUBE}.Id_Book = {book}.Id_Book"
+        relationship: many_to_one
+
+      - name: library_branch
+        sql: "{CUBE}.Id_Branch = {library_branch}.Id_Branch"
+        relationship: many_to_one
+
+      - name: library_user
+        sql: "{CUBE}.Id_User = {library_user}.Id_User"
+        relationship: many_to_one
+
+      - name: date_dim
+        sql: "{CUBE}.Id_BorrowDate = {date_dim}.Id_Date"
+        relationship: many_to_one
+
+      - name: debt
+        sql: "{CUBE}.BorrowID = {debt}.BorrowID"
+        relationship: one_to_one
+
+    measures:
+      - name: count
+        type: count
+        title: Number of borrowed books
+        description: Counts borrowed books across any selected branch, genre, author, user group, or period.
+
+      - name: prev_month_count
+        multi_stage: true
+        sql: "{count}"
+        type: number
+        title: Previous month borrowed books
+        time_shift:
+          - interval: 1 month
+            type: prior
+
+      - name: mom_growth_pct
+        multi_stage: true
+        sql: "CAST(({count} - {prev_month_count}) * 100.0 / NULLIF({prev_month_count}, 0) AS DECIMAL(10, 2))"
+        type: number
+        title: Monthly borrowing growth (%)
+
+      - name: distinct_borrowing_users
+        sql: Id_User
+        type: count_distinct
+        title: Distinct active borrowing users
+
+      - name: avg_books_borrowed_per_user
+        sql: "CAST({count} * 1.0 / NULLIF({distinct_borrowing_users}, 0) AS DECIMAL(10, 3))"
+        type: number
+        title: Average books borrowed per user
+
+      - name: avg_loan_duration_days
+        sql: LoanDurationDays
+        type: avg
+        title: Average loan duration (days)
+
+      - name: avg_overdue_days
+        sql: OverdueDays
+        type: avg
+        title: Average overdue days
+
+    dimensions:
+      - name: borrow_id
+        sql: BorrowID
+        type: number
+        primary_key: true
+
+      - name: id_book
+        sql: Id_Book
+        type: number
+
+      - name: id_branch
+        sql: Id_Branch
+        type: number
+
+      - name: id_user
+        sql: Id_User
+        type: number
+
+      - name: id_borrow_date
+        sql: Id_BorrowDate
+        type: number
+
+      - name: id_due_date
+        sql: Id_DueDate
+        type: number
+
+      - name: id_return_date
+        sql: Id_ReturnDate
+        type: number
+
+      - name: loan_duration_days
+        sql: LoanDurationDays
+        type: number
+
+      - name: overdue_days
+        sql: OverdueDays
+        type: number

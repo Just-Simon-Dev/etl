@@ -1,0 +1,50 @@
+cubes:
+  - name: date_dim
+    sql_table: dbo.DATE
+    description: Calendar date dimension (Year > Quarter > Month > Day).
+
+    dimensions:
+      - name: id_date
+        sql: Id_Date
+        type: number
+        primary_key: true
+
+      - name: full_date
+        sql: CAST(FullDate AS DATETIME)
+        type: time
+
+      - name: year
+        sql: Year
+        type: number
+
+      - name: quarter
+        sql: Quarter
+        type: number
+
+      - name: month_no
+        sql: MonthNo
+        type: number
+
+      - name: month
+        sql: Month
+        type: string
+
+      - name: day
+        sql: Day
+        type: number
+
+      - name: day_of_week
+        sql: DayOfWeek
+        type: string
+
+      - name: working_day
+        sql: WorkingDay
+        type: string
+
+    hierarchies:
+      - name: calendar_hierarchy
+        levels:
+          - year
+          - quarter
+          - month
+          - day
