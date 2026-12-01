@@ -1,7 +1,34 @@
+# Byte-compiled / caches / virtual environments
 __pycache__/
-*.pyc
-_archive/
+*.py[cod]
 .venv/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment & secrets
+.env
+.env.*
+cube/.env
+
+# Course PDFs, diagrams, archives, and generated data/reports
+docs/
+diagrams/
+_archive/
+data/*.xlsx
+reports/
+
+# Local AI agent workflow & scratch files
+.agents/
+lessons.md
+etl/PLAN.md
+etl/TEST_PLAN.md
+.etl_flow_state.json
 .etl_*.json
 .etl_*.xml
+.etl_*.sha256
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+*.swp
