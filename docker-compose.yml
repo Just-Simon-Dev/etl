@@ -4,12 +4,17 @@ services:
     container_name: libsys-sqlserver
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: "StrongPassword123!"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-StrongPassword123!}"
       MSSQL_PID: "Developer"
     ports:
       - "1433:1433"
     volumes:
       - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 25
     restart: unless-stopped
 
   cube:
@@ -25,15 +30,47 @@ services:
       CUBEJS_DB_PORT: "1433"
       CUBEJS_DB_NAME: "LibraryDW"
       CUBEJS_DB_USER: "sa"
-      CUBEJS_DB_PASS: "StrongPassword123!"
+      CUBEJS_DB_PASS: "${MSSQL_SA_PASSWORD:-StrongPassword123!}"
       CUBEJS_DB_MSSQL_ENCRYPT: "false"
-      CUBEJS_API_SECRET: "super-secret-cube-key-change-me"
+      CUBEJS_API_SECRET: "${CUBEJS_API_SECRET:-super-secret-cube-key-change-me}"
     volumes:
-      - ./cube/schema:/cube/conf/model
-      - ./cube/cube.js:/cube/conf/cube.js
+      - ./cube/schema:/cube/conf/model:ro
+      - ./cube/cube.js:/cube/conf/cube.js:ro
     depends_on:
-      - sqlserver
+      sqlserver:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/').then(()=>process.exit(0)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
     restart: unless-stopped
+
+  etl:
+    build:
+      context: .
+      dockerfile: docker/etl.Dockerfile
+    container_name: libsys-etl
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      cube:
+        condition: service_healthy
+    environment:
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-StrongPassword123!}"
+      SOURCE_HOST: "sqlserver"
+      SOURCE_PORT: "1433"
+      SOURCE_DB: "LibSys"
+      DW_HOST: "sqlserver"
+      DW_PORT: "1433"
+      DW_DB: "LibraryDW"
+      CUBE_URL: "http://cube:4000"
+      BOOTSTRAP_BORROWS_T1: "${BOOTSTRAP_BORROWS_T1:-60000}"
+      BOOTSTRAP_BORROWS_T2: "${BOOTSTRAP_BORROWS_T2:-40000}"
+    volumes:
+      - .:/workspace
+    command: ["python", "etl/auto_run.py"]
+    restart: "no"
 
 volumes:
   sqlserver_data:

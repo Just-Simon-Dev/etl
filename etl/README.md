@@ -7,7 +7,21 @@ The ETL pipeline extracts data from `LibSys` (operational SQL Server database) a
 - **Verification:** `etl/verify.py` reconciles row counts, FK trust, SCD2 invariants, flat-table parity, partitioned-table parity, and settled fine totals.
 - **Partitioning Benchmark:** `experiments/bench_partitioning.py` benchmarks cold/warm latency, SQL Server `STATISTICS IO` logical reads, CPU time, and `$PARTITION` elimination across partitioned vs. non-partitioned tables.
 
-## Required Environment Variables
+## One-Command Automated Startup (From Fresh Clone)
+```bash
+git clone https://github.com/Just-Simon-Dev/etl.git
+cd etl
+docker compose up --build
+```
+Once `libsys-sqlserver` and `libsys-cube` pass their healthchecks, `libsys-etl` (`etl/auto_run.py`) automatically runs:
+1. Generates `data/HQ_Library_T1.xlsx` & `HQ_Library_T2.xlsx` (if missing) and seeds `LibSys` (`T1`),
+2. Runs the Initial ETL load (`T1` → `LibraryDW`),
+3. Applies the `T2` operational delta and runs the Incremental ETL load (`T2` → `LibraryDW`),
+4. Runs `etl/verify.py` (`15` reconciliation checks → `reports/verify_latest.json`),
+5. Runs `experiments/bench_partitioning.py` (`reports/partitioning_benchmark.md`), and
+6. Verifies live Cube Semantic Layer queries (`http://localhost:4000`).
+
+## Required Environment Variables (Manual CLI Runs)
 ```bash
 export MSSQL_SA_PASSWORD='YourStrongPassword!'
 export SOURCE_HOST=localhost   # default: localhost
