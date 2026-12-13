@@ -1,0 +1,53 @@
+# Dedicated verification sandbox for Task 5 Part II (Levels 1-6 ETL guardrails).
+# Isolated from docker-compose.yml (1433/4000) and docker-compose.test.yml (14331/14332/4001).
+name: etl-verify
+services:
+  verify-source-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD}"
+    ports:
+      - "14341:1433"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 25
+
+  verify-dw-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD}"
+    ports:
+      - "14342:1433"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 25
+
+  verifier:
+    build:
+      context: .
+      dockerfile: docker/etl.Dockerfile
+    depends_on:
+      verify-source-db:
+        condition: service_healthy
+      verify-dw-db:
+        condition: service_healthy
+    environment:
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD}"
+      VERIFY_SOURCE_HOST: verify-source-db
+      VERIFY_SOURCE_PORT: "1433"
+      VERIFY_SOURCE_DB: LibSys
+      VERIFY_DW_HOST: verify-dw-db
+      VERIFY_DW_PORT: "1433"
+      VERIFY_DW_DB: LibraryDW
+    volumes:
+      - .:/workspace
+    entrypoint: ["python", "-m", "etl.verification"]
+    command: ["all"]

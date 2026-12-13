@@ -18,7 +18,8 @@ RUN pip install --no-cache-dir \
     "pandas>=2.2" \
     "openpyxl>=3.1" \
     "pytest>=8.0" \
-    "requests>=2.31"
+    "requests>=2.31" \
+    "sqlfluff>=3.3"
 
 WORKDIR /workspace
 CMD ["sleep", "infinity"]

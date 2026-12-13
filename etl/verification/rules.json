@@ -1,0 +1,104 @@
+[
+  {
+    "id": "B01",
+    "description": "DATE dimension defines special sentinel -1 ('Not Yet Returned')",
+    "file": "01_dim_date.sql",
+    "fragment": "VALUES (-1, NULL, NULL, NULL, 'N/A', NULL, NULL, 'N/A', 'Not Yet Returned')"
+  },
+  {
+    "id": "B02",
+    "description": "DATE dimension classifies Saturday and Sunday as 'Weekend' and other days as 'Weekday'",
+    "file": "01_dim_date.sql",
+    "fragment": "WHEN DATENAME(WEEKDAY, c.dt) IN ('Saturday', 'Sunday') THEN 'Weekend' ELSE 'Weekday'"
+  },
+  {
+    "id": "B03",
+    "description": "TIME dimension classifies 24 hours into Night (0-5), Morning (6-11), Afternoon (12-17), Evening",
+    "file": "02_dim_time.sql",
+    "fragment": "WHEN m / 60 BETWEEN 0 AND 5 THEN 'Night' WHEN m / 60 BETWEEN 6 AND 11 THEN 'Morning' WHEN m / 60 BETWEEN 12 AND 17 THEN 'Afternoon' ELSE 'Evening'"
+  },
+  {
+    "id": "B04",
+    "description": "LIBRARY_BRANCH SizeCategory uses thresholds < 150 ('Small'), < 300 ('Medium'), ELSE 'Large'",
+    "file": "05_dim_branch.sql",
+    "fragment": "CASE WHEN stg.UsableArea < 150 THEN 'Small' WHEN stg.UsableArea < 300 THEN 'Medium' ELSE 'Large' END",
+    "min_matches": 2
+  },
+  {
+    "id": "B05",
+    "description": "LIBRARY_BRANCH OpeningHoursCategory uses threshold >= 40 ('Workingday (8-20)') vs 'Weekend (9-14)'",
+    "file": "05_dim_branch.sql",
+    "fragment": "CASE WHEN stg.WeeklyOpeningHours >= 40 THEN 'Workingday (8-20)' ELSE 'Weekend (9-14)' END",
+    "min_matches": 2
+  },
+  {
+    "id": "B06",
+    "description": "LIBRARY_USER SCD2 closes superseded version with ValidTo = @ScdDate and IsCurrent = 0",
+    "file": "06_dim_user_scd2.sql",
+    "fragment": "cur.ValidTo = @ScdDate, cur.IsCurrent = 0"
+  },
+  {
+    "id": "B07",
+    "description": "BOOK_BORROWING resolves point-in-time LIBRARY_USER version on BorrowDate in [ValidFrom, ValidTo)",
+    "file": "07_fact_borrowing.sql",
+    "fragment": "CAST(b.BorrowDate AS DATETIME2(0)) >= u.ValidFrom AND CAST(b.BorrowDate AS DATETIME2(0)) < u.ValidTo",
+    "min_matches": 2
+  },
+  {
+    "id": "B08",
+    "description": "BOOK_BORROWING maps NULL ActualReturnDate to sentinel Id_ReturnDate = -1",
+    "file": "07_fact_borrowing.sql",
+    "fragment": "WHEN b.ActualReturnDate IS NULL THEN -1 ELSE CONVERT(INT, CONVERT(CHAR(8), b.ActualReturnDate, 112))"
+  },
+  {
+    "id": "B09",
+    "description": "BOOK_BORROWING computes OverdueDays strictly when ActualReturnDate > ExpectedReturnDate else 0",
+    "file": "07_fact_borrowing.sql",
+    "fragment": "WHEN b.ActualReturnDate > b.ExpectedReturnDate THEN CAST(DATEDIFF(DAY, b.ExpectedReturnDate, b.ActualReturnDate) AS DECIMAL(10,2)) ELSE CAST(0 AS DECIMAL(10,2))"
+  },
+  {
+    "id": "B10",
+    "description": "DEBT resolves point-in-time LIBRARY_USER version on DebtStartDate (ExpectedReturnDate + 1 day)",
+    "file": "08_fact_debt.sql",
+    "fragment": "CAST(DATEADD(DAY, 1, b.ExpectedReturnDate) AS DATETIME2(0)) >= u.ValidFrom AND CAST(DATEADD(DAY, 1, b.ExpectedReturnDate) AS DATETIME2(0)) < u.ValidTo",
+    "min_matches": 2
+  },
+  {
+    "id": "B11",
+    "description": "DEBT maps NULL NotificationSendDate to -3 and NULL SettlementDate to -2",
+    "file": "08_fact_debt.sql",
+    "fragment": "WHEN dr.SettlementDate IS NULL THEN -2"
+  },
+  {
+    "id": "B12",
+    "description": "DEBT FineAmountEUR uses Settled FineAmount, 0.00 when Waived, and OverdueDays * 0.30 when Unpaid",
+    "file": "08_fact_debt.sql",
+    "fragment": "WHEN DebtStatusName = 'Settled' THEN CAST(SourceFineAmount AS DECIMAL(10,2)) WHEN DebtStatusName = 'Waived' THEN CAST(0.00 AS DECIMAL(10,2)) ELSE CAST(ROUND(OverdueDays * 0.30, 2) AS DECIMAL(10,2))"
+  },
+  {
+    "id": "B13",
+    "description": "DEBT OutstandingFineEUR accrues OverdueDays * 0.30 EUR/day strictly for Unpaid status",
+    "file": "08_fact_debt.sql",
+    "fragment": "WHEN DebtStatusName = 'Unpaid' THEN CAST(ROUND(OverdueDays * 0.30, 2) AS DECIMAL(10,2)) ELSE CAST(0.00 AS DECIMAL(10,2))"
+  },
+  {
+    "id": "B14",
+    "description": "FLAT_BOOK_BORROWING loads rows from dbo.FLAT_BOOK_BORROWING_VIEW",
+    "file": "09_flat_and_partitioned.sql",
+    "fragment": "FROM dbo.FLAT_BOOK_BORROWING_VIEW"
+  },
+  {
+    "id": "B15",
+    "description": "FLAT_BOOK_BORROWING explicitly maps OutstandingFineEUR from the semantic view",
+    "file": "09_flat_and_partitioned.sql",
+    "insert_table": "dbo.FLAT_BOOK_BORROWING",
+    "insert_column": "OutstandingFineEUR",
+    "fragment": "OutstandingFineEUR"
+  },
+  {
+    "id": "B16",
+    "description": "Semantic view classifies MembershipTenureDays < 365 as 'NEW' vs 'LONG_TERM'",
+    "file": "03_flat_tables_and_views.sql",
+    "fragment": "WHEN DATEDIFF(DAY, u.RegistrationDate, borrow_dt.FullDate) < 365 THEN 'NEW' ELSE 'LONG_TERM'"
+  }
+]

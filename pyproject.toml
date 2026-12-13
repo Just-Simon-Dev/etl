@@ -9,6 +9,7 @@ dependencies = [
     "pyodbc>=5.1",
     "pytest>=8.0",
     "requests>=2.31",
+    "sqlfluff>=3.3",
 ]
 
 [tool.pytest.ini_options]
