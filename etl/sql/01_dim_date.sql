@@ -19,7 +19,7 @@ BEGIN TRY
         INSERT INTO dbo.DATE (Id_Date, FullDate, Day, MonthNo, Month, Quarter, Year, DayOfWeek, WorkingDay)
         VALUES (-3, NULL, NULL, NULL, 'N/A', NULL, NULL, 'N/A', 'Unknown');
 
-    DECLARE @EtlDate DATE = CAST('{{ETL_DATE}}' AS DATE);
+    DECLARE @EtlDate DATE = CAST(CONVERT(NVARCHAR(50), SESSION_CONTEXT(N'ETL_DATE')) AS DATE);
     DECLARE @MinDate DATE;
     DECLARE @MaxDate DATE;
 

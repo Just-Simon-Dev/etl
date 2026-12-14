@@ -9,40 +9,89 @@ BEGIN TRY
         THROW 50205, 'Missing dbo.FLAT_BOOK_BORROWING_VIEW (run dw_sql/03_flat_tables_and_views.sql first).', 1;
 
     IF OBJECT_ID('dbo.FLAT_BOOK_BORROWING', 'U') IS NULL
-    BEGIN
-        SELECT *
-        INTO dbo.FLAT_BOOK_BORROWING
-        FROM dbo.FLAT_BOOK_BORROWING_VIEW;
+        THROW 50207, 'Missing dbo.FLAT_BOOK_BORROWING (run dw_sql/03_flat_tables_and_views.sql first).', 1;
 
-        ALTER TABLE dbo.FLAT_BOOK_BORROWING ALTER COLUMN BorrowID INT NOT NULL;
-        ALTER TABLE dbo.FLAT_BOOK_BORROWING ADD CONSTRAINT PK_FLAT_BOOK_BORROWING PRIMARY KEY CLUSTERED (BorrowID);
-    END
-    ELSE
-    BEGIN
-        TRUNCATE TABLE dbo.FLAT_BOOK_BORROWING;
-        INSERT INTO dbo.FLAT_BOOK_BORROWING
-        SELECT * FROM dbo.FLAT_BOOK_BORROWING_VIEW;
-    END;
+    TRUNCATE TABLE dbo.FLAT_BOOK_BORROWING;
+    INSERT INTO dbo.FLAT_BOOK_BORROWING (
+        BorrowID, BookID, UserCardNumber, Id_Branch,
+        ISBN, Title, Genre, PublishingYear, AuthorFullName,
+        BranchName, District, SizeCategory, OpeningHoursCategory,
+        RegistrationDate, YearOfBirth, Gender, EducationLevel, EmploymentStatus,
+        BorrowDate, BorrowYear, BorrowQuarter, BorrowMonthNo, BorrowMonth, BorrowDayOfWeek, BorrowWorkingDay,
+        DueDate, ReturnDate, DebtStartDate, NotificationDate, SettlementDate, DebtStatus,
+        LoanDurationDays, OverdueDays, FineAmountEUR, OutstandingFineEUR, ResolutionDays,
+        AgeAtBorrowing, BorrowingAgeGroupCode, BorrowingAgeGroup,
+        MembershipTenureDays, UserTenureGroupCode, UserTenureGroup, IsWeekend
+    )
+    SELECT
+        BorrowID, BookID, UserCardNumber, Id_Branch,
+        ISBN, Title, Genre, PublishingYear, AuthorFullName,
+        BranchName, District, SizeCategory, OpeningHoursCategory,
+        RegistrationDate, YearOfBirth, Gender, EducationLevel, EmploymentStatus,
+        BorrowDate, BorrowYear, BorrowQuarter, BorrowMonthNo, BorrowMonth, BorrowDayOfWeek, BorrowWorkingDay,
+        DueDate, ReturnDate, DebtStartDate, NotificationDate, SettlementDate, DebtStatus,
+        LoanDurationDays, OverdueDays, FineAmountEUR, OutstandingFineEUR, ResolutionDays,
+        AgeAtBorrowing, BorrowingAgeGroupCode, BorrowingAgeGroup,
+        MembershipTenureDays, UserTenureGroupCode, UserTenureGroup, IsWeekend
+    FROM dbo.FLAT_BOOK_BORROWING_VIEW;
 
     IF OBJECT_ID('dbo.BOOK_BORROWING_PARTITIONED', 'U') IS NOT NULL
     BEGIN
         TRUNCATE TABLE dbo.BOOK_BORROWING_PARTITIONED;
-        INSERT INTO dbo.BOOK_BORROWING_PARTITIONED
-        SELECT * FROM dbo.BOOK_BORROWING;
+        INSERT INTO dbo.BOOK_BORROWING_PARTITIONED (
+            BorrowID, Id_Book, Id_Branch, Id_User,
+            Id_BorrowDate, Id_DueDate, Id_ReturnDate,
+            LoanDurationDays, OverdueDays
+        )
+        SELECT
+            BorrowID, Id_Book, Id_Branch, Id_User,
+            Id_BorrowDate, Id_DueDate, Id_ReturnDate,
+            LoanDurationDays, OverdueDays
+        FROM dbo.BOOK_BORROWING;
     END;
 
     IF OBJECT_ID('dbo.DEBT_PARTITIONED', 'U') IS NOT NULL
     BEGIN
         TRUNCATE TABLE dbo.DEBT_PARTITIONED;
-        INSERT INTO dbo.DEBT_PARTITIONED
-        SELECT * FROM dbo.DEBT;
+        INSERT INTO dbo.DEBT_PARTITIONED (
+            BorrowID, Id_User, Id_Branch, Id_Book,
+            Id_DueDate, Id_DebtStartDate, Id_ReturnDate, Id_NotificationDate, Id_SettlementDate,
+            Id_NotificationTime, Id_SettlementTime, Id_DebtStatus,
+            OverdueDays, SettledFineEUR, FineAmountEUR, OutstandingFineEUR, ResolutionDays
+        )
+        SELECT
+            BorrowID, Id_User, Id_Branch, Id_Book,
+            Id_DueDate, Id_DebtStartDate, Id_ReturnDate, Id_NotificationDate, Id_SettlementDate,
+            Id_NotificationTime, Id_SettlementTime, Id_DebtStatus,
+            OverdueDays, SettledFineEUR, FineAmountEUR, OutstandingFineEUR, ResolutionDays
+        FROM dbo.DEBT;
     END;
 
     IF OBJECT_ID('dbo.FLAT_BOOK_BORROWING_PARTITIONED', 'U') IS NOT NULL
     BEGIN
         TRUNCATE TABLE dbo.FLAT_BOOK_BORROWING_PARTITIONED;
-        INSERT INTO dbo.FLAT_BOOK_BORROWING_PARTITIONED
-        SELECT * FROM dbo.FLAT_BOOK_BORROWING;
+        INSERT INTO dbo.FLAT_BOOK_BORROWING_PARTITIONED (
+            BorrowID, BookID, UserCardNumber, Id_Branch,
+            ISBN, Title, Genre, PublishingYear, AuthorFullName,
+            BranchName, District, SizeCategory, OpeningHoursCategory,
+            RegistrationDate, YearOfBirth, Gender, EducationLevel, EmploymentStatus,
+            BorrowDate, BorrowYear, BorrowQuarter, BorrowMonthNo, BorrowMonth, BorrowDayOfWeek, BorrowWorkingDay,
+            DueDate, ReturnDate, DebtStartDate, NotificationDate, SettlementDate, DebtStatus,
+            LoanDurationDays, OverdueDays, FineAmountEUR, OutstandingFineEUR, ResolutionDays,
+            AgeAtBorrowing, BorrowingAgeGroupCode, BorrowingAgeGroup,
+            MembershipTenureDays, UserTenureGroupCode, UserTenureGroup, IsWeekend
+        )
+        SELECT
+            BorrowID, BookID, UserCardNumber, Id_Branch,
+            ISBN, Title, Genre, PublishingYear, AuthorFullName,
+            BranchName, District, SizeCategory, OpeningHoursCategory,
+            RegistrationDate, YearOfBirth, Gender, EducationLevel, EmploymentStatus,
+            BorrowDate, BorrowYear, BorrowQuarter, BorrowMonthNo, BorrowMonth, BorrowDayOfWeek, BorrowWorkingDay,
+            DueDate, ReturnDate, DebtStartDate, NotificationDate, SettlementDate, DebtStatus,
+            LoanDurationDays, OverdueDays, FineAmountEUR, OutstandingFineEUR, ResolutionDays,
+            AgeAtBorrowing, BorrowingAgeGroupCode, BorrowingAgeGroup,
+            MembershipTenureDays, UserTenureGroupCode, UserTenureGroup, IsWeekend
+        FROM dbo.FLAT_BOOK_BORROWING;
     END;
 
     COMMIT TRANSACTION;

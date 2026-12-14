@@ -90,11 +90,11 @@ def split_sql_batches(sql_text: str) -> list[str]:
 
 def execute_sql_script(conn: pyodbc.Connection, sql_path: Path, variables: dict[str, str] | None = None) -> int:
     text = sql_path.read_text(encoding="utf-8")
-    if variables:
-        for key, value in variables.items():
-            text = text.replace(f"{{{{{key}}}}}", value)
     total_rows = 0
     cur = conn.cursor()
+    if variables:
+        for key, value in variables.items():
+            cur.execute("EXEC sys.sp_set_session_context @key = ?, @value = ?;", (key, str(value)))
     for batch in split_sql_batches(text):
         cur.execute(batch)
         if cur.rowcount and cur.rowcount > 0:
