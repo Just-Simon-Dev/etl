@@ -8,18 +8,21 @@ DW_DDL = [ROOT / "dw_sql" / f for f in ("01_create_dw_schema.sql", "03_flat_tabl
 
 
 def _key(name: tuple[str, ...]) -> str:
+    """Normalizes a table name into its catalog lookup key (schema.table or #temp)."""
     return name[-1] if name[-1].startswith("#") else f"{name[-2] if len(name) > 1 else 'dbo'}.{name[-1]}"
 
 
 def _first_word(node) -> str:
+    """Returns the first executable identifier token of an AST node."""
     return next(s for s in node.segments if s.is_code).raw.strip("[]").lower()
 
 
 def build_catalog(parts) -> dict[str, set[str] | None]:
-    """{'dbo.book': {'id_book', ...}}; None = table exists but its columns are unknown (SELECT INTO)."""
+    """Builds an offline table-to-columns catalog from source DDL, DW DDL, views, and temp tables."""
     cat: dict[str, set[str] | None] = {}
 
     def add(tree, source: bool = False) -> None:
+        """Registers CREATE TABLE, CREATE VIEW, and SELECT INTO targets from a parsed tree."""
         for t in nodes(tree, "create_table_statement"):
             name = name_of(child(t, "table_reference"))
             cat["src." + name[-1] if source else _key(name)] = {_first_word(c) for c in nodes(t, "column_definition")}
@@ -42,6 +45,7 @@ def build_catalog(parts) -> dict[str, set[str] | None]:
 
 
 def check(parts, report: Report, partitioned: bool = False) -> None:
+    """Verifies all referenced tables, INSERT/UPDATE target columns, and INSERT column counts against the catalog."""
     cat, before = build_catalog(parts), report.errors
     for part in parts:
         tree = part.parsed.tree
@@ -58,6 +62,7 @@ def check(parts, report: Report, partitioned: bool = False) -> None:
                 fail(ref, f"unknown table {ref.raw}.")
 
         def check_columns(stmt, cols) -> None:
+            """Checks that every column written by an INSERT or UPDATE exists on its target table."""
             tbl = target(stmt)
             known = cat.get(_key(tbl)) if tbl else None
             for col in cols:

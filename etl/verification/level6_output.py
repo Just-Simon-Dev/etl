@@ -36,10 +36,12 @@ SURROGATE_KEYS = "SELECT u.Id_User, u.UserCardNumber, u.ValidFrom, f.BorrowID FR
 
 
 def _env() -> dict[str, str]:
+    """Resolves verification DB connection settings from VERIFY_* env vars or local defaults."""
     return {k: os.environ.get(f"VERIFY_{k}", v) for k, v in DEFAULTS.items()}
 
 
 def _connect(side: str, database: str | None = None):
+    """Opens a SQL Server connection to either the verification source or DW instance."""
     e, pwd = _env(), os.environ.get("MSSQL_SA_PASSWORD", "")
     if not pwd:
         raise RuntimeError("MSSQL_SA_PASSWORD must be set for Level 6.")
@@ -47,10 +49,12 @@ def _connect(side: str, database: str | None = None):
 
 
 def connect_verify_dw():
+    """Returns a live connection to the verification data warehouse database."""
     return _connect("DW")
 
 
 def _run_sql(conn, path) -> None:
+    """Executes a multi-batch DDL/seed SQL file, targeting the configured verification DB names."""
     e = _env()
     text = re.sub(r"\bLibraryDW\b", e["DW_DB"], re.sub(r"\bLibSys\b", e["SOURCE_DB"], path.read_text(encoding="utf-8")))
     cur = conn.cursor()
@@ -61,6 +65,7 @@ def _run_sql(conn, path) -> None:
 
 
 def _rows(conn, sql: str) -> list[dict]:
+    """Runs a SELECT query and returns normalized row dictionaries for deterministic comparison."""
     cur = conn.cursor()
     cur.execute(sql)
     cols = [d[0] for d in cur.description]
@@ -69,11 +74,13 @@ def _rows(conn, sql: str) -> list[dict]:
 
 
 def _same(a, b) -> bool:
+    """Compares two query results (order-independent multiset check for row lists)."""
     bag = lambda rows: Counter(json.dumps(r, sort_keys=True, default=str) for r in rows)
     return bag(a) == bag(b) if isinstance(a, list) else a == b
 
 
 def verify_batch_state(conn, second_batch: bool, report: Report) -> dict:
+    """Compares every warehouse table and total against the hand-derived Batch 1 or Batch 2 fixture."""
     n = 2 if second_batch else 1
     expected = json.loads((FIX / "expected" / f"after_t{n}.json").read_text(encoding="utf-8"))
     got = {name: _rows(conn, sql) for name, sql in QUERIES.items()}
@@ -89,6 +96,7 @@ def verify_batch_state(conn, second_batch: bool, report: Report) -> dict:
 
 
 def _etl(*args: str) -> None:
+    """Invokes the real etl/run_etl.py pipeline against the verification sandbox databases."""
     env = {**os.environ, **{k: v for k, v in _env().items()}, "PYTHONPATH": str(ROOT)}
     res = subprocess.run([sys.executable, str(ROOT / "etl" / "run_etl.py"), *args], cwd=ROOT, env=env, capture_output=True, text=True)
     if res.returncode:
@@ -96,6 +104,7 @@ def _etl(*args: str) -> None:
 
 
 def run(report: Report) -> None:
+    """Resets the sandbox DBs and verifies Batch 1, Batch 2 (SCD1/SCD2), and Batch 2 replay idempotency."""
     t1 = ("--xlsx", str(FIX / "HQ_Library_T1.xlsx"), "--etl-date", "2025-12-31")
     t2 = ("--xlsx", str(FIX / "HQ_Library_T2.xlsx"), "--scd-date", "2026-01-01", "--etl-date", "2026-11-30")
     try:

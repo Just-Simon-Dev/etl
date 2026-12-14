@@ -9,6 +9,7 @@ from . import CHECKS, run_verification
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Parses CLI flags, runs the requested verification levels, and returns exit code 0/1/2."""
     parser = argparse.ArgumentParser(description="Levels 1-6 ETL verification guardrails for LibraryDW.")
     parser.add_argument("check", nargs="?", choices=CHECKS, help="Check group to run (default: all, or static with --etl-dir/--partitioned).")
     parser.add_argument("--partitioned", action="store_true", help="Include partitioned warehouse DDL in static checks.")

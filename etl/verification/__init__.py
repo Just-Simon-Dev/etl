@@ -20,6 +20,7 @@ LEVELS = {
 
 
 def run_verification(checks: Sequence[str] = CHECKS["all"], etl_dir: Path | None = None, partitioned: bool = False, report: Report | None = None) -> Report:
+    """Runs the selected static (1-5) and/or sandbox (6) checks and returns the combined report."""
     report = report or Report()
     static = [c for c in STATIC if c in checks]
     if static:

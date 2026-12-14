@@ -5,6 +5,7 @@ from .core import Report, SqlPart
 
 
 def check(parts: list[SqlPart], report: Report) -> None:
+    """Checks every ETL script and static EXEC fragment for T-SQL syntax errors."""
     errors = 0
     for part in parts:
         for err in part.parsed.violations:

@@ -10,11 +10,12 @@ VIEW_DDL = ROOT / "dw_sql" / "03_flat_tables_and_views.sql"
 
 
 def _occurrences(hay: tuple[str, ...], needle: tuple[str, ...]) -> int:
+    """Counts how many times an expected token sequence appears in a script."""
     return sum(hay[i : i + len(needle)] == needle for i in range(len(hay) - len(needle) + 1))
 
 
 def _insert_values(part, table: tuple[str, ...], column: str):
-    """Expression an INSERT ... SELECT puts into `column` (paired by position), one per matching INSERT."""
+    """Yields the SELECT expression mapped into a target column for each matching INSERT."""
     for ins in nodes(part.parsed.tree, "insert_statement"):
         if target(ins) == table:
             cols = [name_of(c)[-1] for c in nodes(child(ins, "bracketed"), "column_reference")]
@@ -24,6 +25,7 @@ def _insert_values(part, table: tuple[str, ...], column: str):
 
 
 def check(parts, report: Report) -> None:
+    """Checks all declarative business rules from rules.json against the ETL scripts and semantic view."""
     files: dict[str, list] = {}
     for p in [*parts, read_part(VIEW_DDL)]:
         files.setdefault(p.name, []).append(p)

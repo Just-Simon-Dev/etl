@@ -25,58 +25,69 @@ class Report:
     reviews = property(lambda self: len(self.review_items))
 
     def _add(self, bucket: list[str], tag: str, msg: str) -> None:
+        """Records a check outcome in its bucket and prints a tagged status line."""
         bucket.append(msg)
         print(f"[{tag}] {msg}")
 
     def ok(self, msg: str) -> None:
+        """Records a passed check."""
         self._add(self.passes, "PASS", msg)
 
     def fail(self, msg: str) -> None:
+        """Records a failed check (blocks exit code 0)."""
         self._add(self.fails, "FAIL", msg)
 
     def review(self, msg: str) -> None:
+        """Flags an item that requires manual human inspection."""
         self._add(self.review_items, "REVIEW", msg)
 
     def finish(self) -> int:
+        """Prints the final FAIL/REVIEW summary and returns exit code 0, 1, or 2."""
         print(f"\nSummary: FAIL={self.errors}, REVIEW={self.reviews}")
         return 1 if self.errors else 2 if self.reviews else 0
 
 
 @cache
 def parse(sql: str):
+    """Parses a T-SQL string into a cached SQLFluff syntax tree."""
     return _LINTER.parse_string(sql)
 
 
 def code_tokens(sql: str):
+    """Returns only executable SQL tokens, stripping comments and whitespace."""
     return [s for s in _LEXER.lex(sql)[0] if s.is_code]
 
 
 @cache
 def _norm_text(sql: str) -> tuple[str, ...]:
+    """Caches normalized lowercase tokens for a raw SQL string."""
     return tuple(s.raw.strip('[]"').lower() for s in code_tokens(sql))
 
 
 def norm(x) -> tuple[str, ...]:
-    """Comparable tokens of SQL text or a tree node: lower-case, brackets removed ([Date] == date)."""
+    """Normalizes SQL text or an AST node into lowercase, unbracketed tokens."""
     if isinstance(x, str):
         return _norm_text(x)
     return tuple(s.raw.strip('[]"').lower() for s in x.raw_segments if s.is_code)
 
 
 def nodes(tree, *kinds: str, stop: str | None = None):
+    """Yields matching AST nodes below tree, optionally stopping at nested statements."""
     return tree.recursive_crawl(*kinds, no_recursive_seg_type=stop) if tree is not None else iter(())
 
 
 def child(node, kind: str):
+    """Returns the first direct child node of the given AST kind, or None."""
     return node.get_child(kind) if node is not None else None
 
 
 def name_of(node) -> tuple[str, ...]:
+    """Extracts the dot-separated parts of an SQL object name in lowercase."""
     return tuple(w for w in norm(node) if w != ".")
 
 
 def target(stmt) -> tuple[str, ...]:
-    """Table written by an INSERT/UPDATE; resolves `UPDATE alias ... FROM dbo.T alias`."""
+    """Resolves the target table written by an INSERT or UPDATE statement."""
     ref = child(stmt, "table_reference")
     if ref is None:
         return ()
@@ -100,12 +111,13 @@ class SqlPart:
 
 
 def read_part(path: Path) -> SqlPart:
+    """Reads a SQL file and neutralizes GO lines and template placeholders for parsing."""
     raw = path.read_text(encoding="utf-8-sig")
     return SqlPart(path.name, PLACEHOLDER.sub("0", GO.sub(lambda m: " " * len(m[0]), raw)), raw)
 
 
 def load_parts(etl_dir: Path, report: Report) -> list[SqlPart]:
-    """Reads every script; static EXEC('...') text becomes its own part, run-time EXEC is a REVIEW."""
+    """Loads all ETL SQL scripts, extracts static EXEC strings, and flags runtime EXEC as REVIEW."""
     parts = []
     for path in sorted(etl_dir.glob("*.sql")):
         part = read_part(path)

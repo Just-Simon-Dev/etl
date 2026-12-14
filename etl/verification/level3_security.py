@@ -21,6 +21,7 @@ EXEC_OK = {"00_staging_and_sequences.sql", "10_constraints_indexes.sql"}
 
 
 def check(parts, report: Report) -> None:
+    """Enforces per-script write targets, DDL/DML bans, and raw placeholder SQL-injection rules."""
     before = report.errors
     for part in parts:
         f, tree = part.name, part.parsed.tree

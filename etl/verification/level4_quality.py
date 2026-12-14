@@ -9,10 +9,12 @@ SCD2_UPDATABLE = {"iscurrent", "validto"}
 
 
 def _has_guard(words: tuple[str, ...], table: str) -> bool:
+    """Returns True if a filter contains a NOT EXISTS check referencing the target table."""
     return table in words and any(words[i : i + 2] == ("not", "exists") for i in range(len(words) - 1))
 
 
 def check(parts, report: Report) -> None:
+    """Verifies NOT EXISTS duplicate guards on INSERTs and SCD2 history immutability on LIBRARY_USER."""
     before, closed = report.errors, set()
     for part in parts:
         tree = part.parsed.tree
