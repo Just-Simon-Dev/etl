@@ -1,4 +1,4 @@
-"""Shared T-SQL AST parser (SQLFluff), scope helpers, dynamic SQL extractor, and reporter."""
+"""Shared helpers: SQLFluff T-SQL parser, tree helpers, SQL file reader and the PASS/FAIL/REVIEW report."""
 from __future__ import annotations
 
 import re
@@ -10,17 +10,10 @@ from sqlfluff.core import FluffConfig, Lexer, Linter
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ETL_DIR = ROOT / "etl" / "sql"
-
-CONFIG = FluffConfig(overrides={"dialect": "tsql", "templater": "raw"}, ignore_local_config=True)
-LINTER = Linter(config=CONFIG)
-LEXER = Lexer(config=CONFIG)
-
-TEMPLATE_DEFAULTS = {
-    "etl_date": "2025-12-31",
-    "scd_date": "2026-01-01",
-    "run_id": "00000000-0000-0000-0000-000000000000",
-    "max_rejects": "0",
-}
+GO = re.compile(r"(?im)^[ \t]*GO[ \t]*$")
+PLACEHOLDER = re.compile(r"\{\{\s*\w+\s*\}\}|\$\(\w+\)")
+_CFG = FluffConfig(overrides={"dialect": "tsql", "templater": "raw"}, ignore_local_config=True)
+_LINTER, _LEXER = Linter(config=_CFG), Lexer(config=_CFG)
 
 
 @dataclass
@@ -28,144 +21,103 @@ class Report:
     passes: list[str] = field(default_factory=list)
     fails: list[str] = field(default_factory=list)
     review_items: list[str] = field(default_factory=list)
+    errors = property(lambda self: len(self.fails))
+    reviews = property(lambda self: len(self.review_items))
 
-    @property
-    def errors(self) -> int:
-        return len(self.fails)
-
-    @property
-    def reviews(self) -> int:
-        return len(self.review_items)
+    def _add(self, bucket: list[str], tag: str, msg: str) -> None:
+        bucket.append(msg)
+        print(f"[{tag}] {msg}")
 
     def ok(self, msg: str) -> None:
-        self.passes.append(msg)
-        print(f"[PASS] {msg}")
+        self._add(self.passes, "PASS", msg)
 
     def fail(self, msg: str) -> None:
-        self.fails.append(msg)
-        print(f"[FAIL] {msg}")
+        self._add(self.fails, "FAIL", msg)
 
     def review(self, msg: str) -> None:
-        self.review_items.append(msg)
-        print(f"[REVIEW] {msg}")
+        self._add(self.review_items, "REVIEW", msg)
 
     def finish(self) -> int:
         print(f"\nSummary: FAIL={self.errors}, REVIEW={self.reviews}")
-        return 1 if self.errors else (2 if self.reviews else 0)
+        return 1 if self.errors else 2 if self.reviews else 0
 
 
 @cache
 def parse(sql: str):
-    return LINTER.parse_string(sql)
+    return _LINTER.parse_string(sql)
+
+
+def code_tokens(sql: str):
+    return [s for s in _LEXER.lex(sql)[0] if s.is_code]
 
 
 @cache
-def tokens(sql: str):
-    segs, _ = LEXER.lex(sql)
-    return tuple(s for s in segs if s.is_code)
+def _norm_text(sql: str) -> tuple[str, ...]:
+    return tuple(s.raw.strip('[]"').lower() for s in code_tokens(sql))
 
 
-def ident(text: str) -> str:
-    return text.strip('[]"').lower()
+def norm(x) -> tuple[str, ...]:
+    """Comparable tokens of SQL text or a tree node: lower-case, brackets removed ([Date] == date)."""
+    if isinstance(x, str):
+        return _norm_text(x)
+    return tuple(s.raw.strip('[]"').lower() for s in x.raw_segments if s.is_code)
 
 
-def norm(sql_or_node) -> tuple[str, ...]:
-    segs = tokens(sql_or_node) if isinstance(sql_or_node, str) else sql_or_node.raw_segments
-    return tuple(ident(s.raw) for s in segs if s.is_code)
-
-
-def nodes(tree, *kinds: str):
-    if tree is not None:
-        yield from tree.recursive_crawl(*kinds)
+def nodes(tree, *kinds: str, stop: str | None = None):
+    return tree.recursive_crawl(*kinds, no_recursive_seg_type=stop) if tree is not None else iter(())
 
 
 def child(node, kind: str):
     return node.get_child(kind) if node is not None else None
 
 
-def obj_name(node) -> tuple[str, ...]:
+def name_of(node) -> tuple[str, ...]:
     return tuple(w for w in norm(node) if w != ".")
 
 
-def in_scope(node, *kinds: str):
-    for item in node.segments:
-        if item.is_type("select_statement", "update_statement", "insert_statement"):
-            continue
-        if item.is_type(*kinds):
-            yield item
-        yield from in_scope(item, *kinds)
-
-
-def aliases(query) -> dict[str, tuple[str, ...]]:
-    from_clause = child(query, "from_clause")
-    if from_clause is None:
-        return {}
-    out: dict[str, tuple[str, ...]] = {}
-    for elem in in_scope(from_clause, "from_expression_element"):
-        tbl = child(child(elem, "table_expression"), "table_reference")
-        if tbl is None or child(tbl, "datatype_method"):
-            continue
-        name = obj_name(tbl)
-        alias_node = child(elem, "alias_expression")
-        alias_id = next(nodes(alias_node, "naked_identifier", "quoted_identifier"), None)
-        out[ident(alias_id.raw) if alias_id else name[-1]] = name
-    return out
-
-
 def target(stmt) -> tuple[str, ...]:
-    tbl = child(stmt, "table_reference")
-    if tbl is None:
+    """Table written by an INSERT/UPDATE; resolves `UPDATE alias ... FROM dbo.T alias`."""
+    ref = child(stmt, "table_reference")
+    if ref is None:
         return ()
-    name = obj_name(tbl)
+    name = name_of(ref)
     if stmt.is_type("update_statement") and len(name) == 1:
-        return aliases(stmt).get(name[0], name)
+        for el in nodes(child(stmt, "from_clause"), "from_expression_element", stop="select_statement"):
+            alias = next(nodes(child(el, "alias_expression"), "naked_identifier"), None)
+            if alias is not None and alias.raw.lower() == name[0]:
+                return name_of(next(nodes(el, "table_reference")))
     return name
 
 
 @dataclass(frozen=True)
 class SqlPart:
-    name: str
-    sql: str
-    raw_sql: str = ""
-    origin: str = ""
-
-    @property
-    def parsed(self):
-        return parse(self.sql)
-
-    @property
-    def label(self) -> str:
-        return f"{self.name}:{self.origin}" if self.origin else self.name
+    name: str  # file name
+    sql: str  # parseable text: GO lines blanked, placeholders replaced
+    raw: str = ""  # original text (used by the SQL-injection check)
+    origin: str = ""  # e.g. "6 EXEC" for SQL taken out of an EXEC string
+    parsed = property(lambda self: parse(self.sql))
+    label = property(lambda self: f"{self.name}:{self.origin}" if self.origin else self.name)
 
 
-def read_sql_part(path: Path) -> SqlPart:
+def read_part(path: Path) -> SqlPart:
     raw = path.read_text(encoding="utf-8-sig")
-    cleaned = re.sub(r"(?im)^[ \t]*(?:GO|:on\s+error\s+exit)[ \t]*$", lambda m: " " * len(m[0]), raw)
-    cleaned = re.sub(
-        r"\{\{\s*(\w+)\s*\}\}|\$\((\w+)\)",
-        lambda m: TEMPLATE_DEFAULTS.get((m.group(1) or m.group(2)).lower(), "placeholder"),
-        cleaned,
-    )
-    return SqlPart(name=path.name, sql=cleaned, raw_sql=raw)
+    return SqlPart(path.name, PLACEHOLDER.sub("0", GO.sub(lambda m: " " * len(m[0]), raw)), raw)
 
 
-def load_parts(etl_dir: Path, report: Report, review_dynamic: bool = True) -> list[SqlPart]:
-    parts: list[SqlPart] = []
+def load_parts(etl_dir: Path, report: Report) -> list[SqlPart]:
+    """Reads every script; static EXEC('...') text becomes its own part, run-time EXEC is a REVIEW."""
+    parts = []
     for path in sorted(etl_dir.glob("*.sql")):
-        part = read_sql_part(path)
+        part = read_part(path)
         parts.append(part)
-        toks = tokens(part.sql)
-        words = [t.raw.lower() for t in toks]
-        for idx, word in enumerate(words):
-            if word not in ("exec", "execute") or idx + 1 >= len(words):
+        toks = code_tokens(part.sql)
+        for i, tok in enumerate(toks[:-1]):
+            if tok.raw.lower() not in ("exec", "execute"):
                 continue
-            nxt = words[idx + 1 : idx + 5]
-            line = toks[idx].pos_marker.working_line_no
-            if nxt[0] == "(" and len(nxt) >= 3 and nxt[2] == ")" and toks[idx + 2].raw.upper().startswith(("'", "N'")):
-                lit = toks[idx + 2].raw
-                inner = lit[lit.index("'") + 1 : -1].replace("''", "'")
-                parts.append(SqlPart(name=part.name, sql=inner, raw_sql=inner, origin=f"{line} EXEC"))
-            elif nxt[0] == "(" or nxt[0] == "sp_executesql" or nxt[:3] == ["sys", ".", "sp_executesql"]:
-                if review_dynamic:
-                    report.review(f"{part.name}:{line} EXEC — dynamic SQL depends on runtime state.")
+            line, nxt = tok.pos_marker.working_line_no, [t.raw for t in toks[i + 1 : i + 4]]
+            if len(nxt) == 3 and nxt[0] == "(" and nxt[2] == ")" and nxt[1].upper().startswith(("'", "N'")):
+                inner = nxt[1][nxt[1].index("'") + 1 : -1].replace("''", "'")
+                parts.append(SqlPart(part.name, inner, origin=f"{line} EXEC"))
+            else:
+                report.review(f"{part.name}:{line} EXEC — SQL text is built at run time; check it by hand.")
     return parts
