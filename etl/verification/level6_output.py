@@ -36,7 +36,12 @@ SURROGATE_KEYS = "SELECT u.Id_User, u.UserCardNumber, u.ValidFrom, f.BorrowID FR
 
 
 def _env() -> dict[str, str]:
-    """Resolves verification DB connection settings from VERIFY_* env vars or local defaults."""
+    """Resolves verification DB settings from VERIFY_* env vars, falling back to local verify ports or active container hosts."""
+    if not os.environ.get("VERIFY_SOURCE_HOST") and os.environ.get("SOURCE_HOST"):
+        return {
+            "SOURCE_HOST": os.environ["SOURCE_HOST"], "SOURCE_PORT": os.environ.get("SOURCE_PORT", "1433"), "SOURCE_DB": "LibSys_Verify",
+            "DW_HOST": os.environ.get("DW_HOST", os.environ["SOURCE_HOST"]), "DW_PORT": os.environ.get("DW_PORT", "1433"), "DW_DB": "LibraryDW_Verify",
+        }
     return {k: os.environ.get(f"VERIFY_{k}", v) for k, v in DEFAULTS.items()}
 
 

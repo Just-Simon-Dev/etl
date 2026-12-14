@@ -47,13 +47,6 @@ services:
       DW_PORT: "1433"
       DW_DB: LibraryDW
       CUBE_URL: "http://cube:4000"
-      # Level 6 verification (etl.verification) uses separate databases on the same servers
-      VERIFY_SOURCE_HOST: source-db
-      VERIFY_SOURCE_PORT: "1433"
-      VERIFY_SOURCE_DB: LibSys_Verify
-      VERIFY_DW_HOST: dw-db
-      VERIFY_DW_PORT: "1433"
-      VERIFY_DW_DB: LibraryDW_Verify
     volumes:
       - .:/workspace
     command: ["sleep", "infinity"]
