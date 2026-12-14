@@ -2,7 +2,7 @@
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
 
-DECLARE @ScdDate DATETIME2(0) = CAST('{{SCD_DATE}}' AS DATETIME2(0));
+DECLARE @ScdDate DATETIME2(0) = CAST(CONVERT(NVARCHAR(50), SESSION_CONTEXT(N'SCD_DATE')) AS DATETIME2(0));
 DECLARE @OpenEnd DATETIME2(0) = CAST('9999-12-31' AS DATETIME2(0));
 
 DROP TABLE IF EXISTS #UserSource;
@@ -91,18 +91,17 @@ BEGIN TRY
         @OpenEnd,
         1
     FROM #ChangedUsers ch
-    WHERE @ScdDate > ch.OldValidFrom;
+    WHERE @ScdDate > ch.OldValidFrom
+      AND NOT EXISTS (
+          SELECT 1
+          FROM dbo.LIBRARY_USER u
+          WHERE u.UserCardNumber = ch.UserCardNumber
+            AND u.ValidFrom = @ScdDate
+      );
 
-    -- 2b. Edge guard: if @ScdDate <= OldValidFrom, update in place to prevent zero-width intervals
-    UPDATE cur
-    SET
-        cur.YearOfBirth      = ch.YearOfBirth,
-        cur.Gender           = ch.Gender,
-        cur.EducationLevel   = ch.EducationLevel,
-        cur.EmploymentStatus = ch.EmploymentStatus
-    FROM dbo.LIBRARY_USER cur
-    JOIN #ChangedUsers ch ON cur.Id_User = ch.OldIdUser
-    WHERE @ScdDate <= ch.OldValidFrom;
+    -- 2b. Chronological guard: never overwrite historical SCD2 attributes in place
+    IF EXISTS (SELECT 1 FROM #ChangedUsers ch WHERE @ScdDate <= ch.OldValidFrom)
+        THROW 50206, 'SCD2 effective date must be strictly after current ValidFrom.', 1;
 
     COMMIT TRANSACTION;
 END TRY

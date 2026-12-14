@@ -15,7 +15,7 @@ IF OBJECT_ID('dbo.seq_user', 'SO') IS NULL
     CREATE SEQUENCE dbo.seq_user AS INT START WITH 1 INCREMENT BY 1;
 
 IF OBJECT_ID('dbo.seq_debt_status', 'SO') IS NULL
-    CREATE SEQUENCE dbo.seq_debt_status AS INT START WITH 1 INCREMENT BY 1;
+    CREATE SEQUENCE dbo.seq_debt_status AS INT START WITH 4 INCREMENT BY 1;
 
 DECLARE @max_id INT;
 
